@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AccidentAlert Admin · Smart Hospital Assignment</title>
+    
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0A1929 0%, #1A2A3A 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .dashboard-container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            padding: 30px;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        /* Header Styles */
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid rgba(226, 232, 240, 0.3);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-area i {
+            font-size: 2.5rem;
+            color: #3B82F6;
+            filter: drop-shadow(0 4px 6px rgba(59, 130, 246, 0.3));
+        }
+
+        .logo-area h1 {
+            font-size: 2rem;
+            color: #0A1929;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-area span {
+            font-size: 0.9rem;
+            color: #64748B;
+            display: block;
+            font-weight: 500;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            background: rgba(239, 246, 255, 0.9);
+            border-radius: 40px;
+            border: 1px solid #3B82F6;
+        }
+
+        .system-status.online .status-dot {
+            width: 12px;
+            height: 12px;
+            background: #10B981;
+            border-radius: 50%;
+            box-shadow: 0 0 20px #10B981;
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-text {
+            color: #1E40AF;
+            font-weight: 700;
+        }
+
+        .admin-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 20px;
+            background: rgba(241, 245, 249, 0.9);
+            border-radius: 40px;
+            color: #0A1929;
+            font-weight: 600;
+        }
+
+        .location-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            background: rgba(239, 246, 255, 0.9);
+            border-radius: 40px;
+            border: 1px solid #3B82F6;
+            color: #1E40AF;
+            font-weight: 600;
+        }
+
+        .logout-btn {
+            padding: 12px 28px;
+            background: #EF4444;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 6px rgba(239, 68, 68, 0.2);
+        }
+
+        .logout-btn:hover {
+            background: #DC2626;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(220, 38, 38, 0.4);
+        }
+
+        /* Assignment Info Banner */
+        .assignment-banner {
+            background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+            border-radius: 20px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.5);
+        }
+
+        .assignment-rule {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .rule-badge {
+            background: #FBBF24;
+            color: #1E3A8A;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 700;
+        }
+
+        /* Summary Cards - Updated */
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 25px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            border: 1px solid #E2E8F0;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 30px -12px rgba(37, 99, 235, 0.25);
+            border-color: #3B82F6;
+        }
+
+        .card-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+
+        .total-incidents .card-icon {
+            background: #DBEAFE;
+            color: #2563EB;
+        }
+
+        .active-dispatches .card-icon {
+            background: #FEF3C7;
+            color: #D97706;
+        }
+
+        .nearest-hospital .card-icon {
+            background: #DCFCE7;
+            color: #059669;
+        }
+
+        .critical-cases .card-icon {
+            background: #FEE2E2;
+            color: #DC2626;
+        }
+
+        .card-info h3 {
+            font-size: 0.9rem;
+            color: #64748B;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #0F172A;
+            line-height: 1.2;
+        }
+
+        .card-small {
+            font-size: 0.9rem;
+            color: #64748B;
+            margin-top: 5px;
+        }
+
+        /* Form Container */
+        .form-container {
+            background: white;
+            border-radius: 24px;
+            margin-bottom: 30px;
+            border: 1px solid #E2E8F0;
+            overflow: hidden;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-header {
+            padding: 22px 28px;
+            background: #F8FAFC;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        .form-header h3 {
+            color: #0F172A;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+        }
+
+        .form-header i {
+            color: #2563EB;
+        }
+
+        .form-body {
+            padding: 28px;
+            display: block;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 25px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            color: #1E293B;
+            font-weight: 700;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 16px;
+            background: white;
+            border: 2px solid #E2E8F0;
+            border-radius: 16px;
+            color: #0F172A;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #2563EB;
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn-primary {
+            padding: 16px 32px;
+            background: #2563EB;
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary:hover {
+            background: #1D4ED8;
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px -8px #2563EB;
+        }
+
+        .btn-location {
+            padding: 16px 32px;
+            background: #059669;
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-location:hover {
+            background: #047857;
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px -8px #059669;
+        }
+
+        /* Nearest Hospital Display */
+        .nearest-hospital-card {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            border-radius: 20px;
+            padding: 20px;
+            color: white;
+            margin: 20px 0;
+            box-shadow: 0 10px 25px -5px rgba(5, 150, 105, 0.5);
+            animation: soft-glow 2s infinite;
+        }
+
+        @keyframes soft-glow {
+            0% { box-shadow: 0 10px 25px -5px rgba(5, 150, 105, 0.5); }
+            50% { box-shadow: 0 15px 35px -5px rgba(5, 150, 105, 0.8); }
+            100% { box-shadow: 0 10px 25px -5px rgba(5, 150, 105, 0.5); }
+        }
+
+        .nearest-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 10px;
+        }
+
+        .nearest-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .nearest-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,255,255,0.1);
+            padding: 12px 15px;
+            border-radius: 12px;
+        }
+
+        .distance-rule {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .rule-good {
+            background: #10B981;
+            color: white;
+        }
+
+        .rule-far {
+            background: #F59E0B;
+            color: white;
+        }
+
+        .rule-too-far {
+            background: #EF4444;
+            color: white;
+        }
+
+        /* Table Section */
+        .table-section {
+            background: white;
+            border-radius: 24px;
+            margin-bottom: 30px;
+            overflow: hidden;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .table-header {
+            padding: 22px 28px;
+            background: #F8FAFC;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        .table-header h3 {
+            color: #0F172A;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .table-filters {
+            display: flex;
+            gap: 15px;
+        }
+
+        .table-filters input {
+            padding: 14px 20px;
+            background: white;
+            border: 2px solid #E2E8F0;
+            border-radius: 16px;
+            color: #0F172A;
+            width: 280px;
+            font-size: 0.95rem;
+        }
+
+        .table-filters input:focus {
+            border-color: #2563EB;
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            padding: 0 28px 28px 28px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            padding: 20px 16px;
+            text-align: left;
+            color: #475569;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #E2E8F0;
+            background: #F8FAFC;
+        }
+
+        td {
+            padding: 18px 16px;
+            color: #1E293B;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        tr {
+            transition: all 0.2s;
+        }
+
+        tr:hover {
+            background: #EFF6FF !important;
+        }
+
+        .status-badge {
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .status-new {
+            background: #FEE2E2;
+            color: #DC2626;
+            border: 1px solid #FECACA;
+        }
+
+        .status-dispatched {
+            background: #FEF3C7;
+            color: #D97706;
+            border: 1px solid #FDE68A;
+        }
+
+        .status-assigned {
+            background: #DCFCE7;
+            color: #059669;
+            border: 1px solid #86EFAC;
+        }
+
+        .severity-badge {
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .severity-high {
+            background: #FEE2E2;
+            color: #DC2626;
+            border: 1px solid #FECACA;
+        }
+
+        .severity-medium {
+            background: #FEF3C7;
+            color: #D97706;
+            border: 1px solid #FDE68A;
+        }
+
+        .severity-low {
+            background: #DCFCE7;
+            color: #059669;
+            border: 1px solid #86EFAC;
+        }
+
+        .hospital-badge {
+            background: #E0F2FE;
+            color: #0369A1;
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .action-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .view-btn {
+            background: #2563EB;
+            color: white;
+        }
+
+        .view-btn:hover {
+            background: #1D4ED8;
+        }
+
+        /* Map Section */
+        .map-section {
+            background: white;
+            border-radius: 24px;
+            margin-bottom: 30px;
+            border: 1px solid #E2E8F0;
+            overflow: hidden;
+        }
+
+        .map-header {
+            padding: 22px 28px;
+            background: #F8FAFC;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        #accidentMap {
+            height: 400px;
+            width: 100%;
+        }
+
+        .map-legend {
+            padding: 15px 25px;
+            background: #F8FAFC;
+            display: flex;
+            gap: 25px;
+            border-top: 1px solid #E2E8F0;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .dot-red { background: #DC2626; }
+        .dot-orange { background: #D97706; }
+        .dot-green { background: #059669; }
+        .dot-blue { background: #2563EB; }
+        .dot-purple { background: #7C3AED; }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        
+        <!-- HEADER -->
+        <header class="dashboard-header">
+            <div class="logo-area">
+                <i class="fas fa-shield-haltered"></i>
+                <div>
+                    <h1>AccidentAlert Admin</h1>
+                    <span>Smart Hospital Assignment · Nearest Only</span>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <div class="system-status online">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Assignment Active</span>
+                </div>
+                <div class="location-badge" id="locationBadge">
+                    <i class="fas fa-location-dot"></i>
+                    <span id="locationStatus">Control Center</span>
+                </div>
+                <div class="admin-profile">
+                    <i class="fas fa-user-shield"></i>
+                    <span>Admin</span>
+                </div>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Sign Out
+                </button>
+            </div>
+        </header>
+
+        <!-- ASSIGNMENT RULE BANNER -->
+        <div class="assignment-banner">
+            <div class="assignment-rule">
+                <i class="fas fa-rule" style="font-size: 2rem;"></i>
+                <div>
+                    <h2>🎯 Smart Assignment Rule</h2>
+                    <p>Nearest hospital only · Distance threshold: 0-5km ✅ | 5-10km ⚠️ | >10km ❌</p>
+                </div>
+            </div>
+            <div class="rule-badge">
+                <i class="fas fa-check-circle"></i> 24 Hospitals in DB
+            </div>
+        </div>
+
+        <!-- SUMMARY CARDS - UPDATED -->
+        <div class="summary-cards">
+            <div class="card total-incidents">
+                <div class="card-icon">
+                    <i class="fas fa-car-crash"></i>
+                </div>
+                <div class="card-info">
+                    <h3>Total Incidents</h3>
+                    <span class="card-value" id="totalIncidents">0</span>
+                </div>
+            </div>
+            <div class="card active-dispatches">
+                <div class="card-icon">
+                    <i class="fas fa-ambulance"></i>
+                </div>
+                <div class="card-info">
+                    <h3>Active Dispatches</h3>
+                    <span class="card-value" id="activeDispatches">0</span>
+                </div>
+            </div>
+            <div class="card nearest-hospital">
+                <div class="card-icon">
+                    <i class="fas fa-hospital"></i>
+                </div>
+                <div class="card-info">
+                    <h3>Nearest Hospital</h3>
+                    <span class="card-value" id="nearestHospitalName">—</span>
+                    <div class="card-small" id="nearestHospitalDist"></div>
+                </div>
+            </div>
+            <div class="card critical-cases">
+                <div class="card-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="card-info">
+                    <h3>Critical Cases</h3>
+                    <span class="card-value" id="criticalCases">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADD ACCIDENT FORM -->
+        <div class="form-container">
+            <div class="form-header" onclick="toggleForm()">
+                <h3><i class="fas fa-plus-circle"></i> Report New Incident · Auto Nearest Hospital</h3>
+                <i class="fas fa-chevron-down" id="toggleIcon"></i>
+            </div>
+            <div class="form-body" id="accidentForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-map-pin"></i> Latitude</label>
+                        <input type="number" id="latitude" step="any" value="11.0168" onchange="updateNearestPreview()" onkeyup="updateNearestPreview()">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-map-pin"></i> Longitude</label>
+                        <input type="number" id="longitude" step="any" value="76.9558" onchange="updateNearestPreview()" onkeyup="updateNearestPreview()">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-exclamation-circle"></i> Severity</label>
+                        <select id="severity">
+                            <option value="High">🔴 HIGH · Critical</option>
+                            <option value="Medium" selected>🟠 MEDIUM · Urgent</option>
+                            <option value="Low">🟢 LOW · Minor</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-calendar"></i> Date</label>
+                        <input type="text" id="accidentDate" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-clock"></i> Time</label>
+                        <input type="time" id="accidentTime" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-tag"></i> Status</label>
+                        <select id="status">
+                            <option value="New">🆕 New Incident</option>
+                            <option value="Alert Sent">📢 Alert Sent</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- NEAREST HOSPITAL PREVIEW (UPDATES IN REAL-TIME) -->
+                <div class="nearest-hospital-card" id="nearestPreview">
+                    <div class="nearest-header">
+                        <i class="fas fa-crosshairs"></i>
+                        <span><strong>NEAREST HOSPITAL (only one assigned)</strong></span>
+                    </div>
+                    <div class="nearest-grid" id="nearestPreviewContent">
+                        <!-- Dynamic content -->
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <button class="btn-primary" onclick="addAccident()">
+                            <i class="fas fa-plus"></i> Report & Assign Nearest
+                        </button>
+                    </div>
+                    <div class="form-group">
+                        <button class="btn-location" onclick="refreshLocation()">
+                            <i class="fas fa-location-arrow"></i> Use My Location
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- INCIDENTS TABLE -->
+        <div class="table-section">
+            <div class="table-header">
+                <h3><i class="fas fa-list-alt"></i> Incident Reports · Assigned Hospital (Nearest Only)</h3>
+                <div class="table-filters">
+                    <input type="text" id="searchInput" placeholder="🔍 Search incidents..." onkeyup="searchTable()">
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table id="incidentsTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Location</th>
+                            <th>Severity</th>
+                            <th>Assigned Hospital</th>
+                            <th>Distance</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incidentsTableBody">
+                        <tr>
+                            <td colspan="8" style="text-align: center; padding: 40px;">
+                                <i class="fas fa-spinner fa-spin"></i> Loading incidents...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- MAP SECTION -->
+        <div class="map-section">
+            <div class="map-header">
+                <h3><i class="fas fa-map-marked-alt"></i> Incident Map · Nearest Hospital Highlighted</h3>
+                <button class="action-btn view-btn" onclick="centerMap()">
+                    <i class="fas fa-crosshairs"></i> Center Map
+                </button>
+            </div>
+            <div id="accidentMap"></div>
+            <div class="map-legend">
+                <span><span class="legend-dot dot-red"></span> Accident (High)</span>
+                <span><span class="legend-dot dot-orange"></span> Accident (Medium)</span>
+                <span><span class="legend-dot dot-green"></span> Accident (Low)</span>
+                <span><span class="legend-dot dot-purple"></span> Nearest Hospital</span>
+                <span><span class="legend-dot dot-blue"></span> Other Hospitals</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // FIREBASE CONFIG
+        // ============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDDrgUn-Z239VXW96lBgy9BCaG0HAF0Z4U",
+            authDomain: "smartaccidentdetection-29f6a.firebaseapp.com",
+            databaseURL: "https://smartaccidentdetection-29f6a-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "smartaccidentdetection-29f6a",
+            storageBucket: "smartaccidentdetection-29f6a.appspot.com",
+            messagingSenderId: "1068721193208",
+            appId: "1:1068721193208:web:6d7b62f0ec724a53d0fb0d"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const accidentsRef = database.ref('accidents');
+
+        // ============================================
+        // HOSPITAL DATABASE (24 hospitals)
+        // ============================================
+        const hospitals = [
+            // Coimbatore Region
+            { id: "h1", name: "KMCH Hospital", lat: 11.0183, lon: 76.9725, phone: "0422-4321000", emergency: "108", beds: 350, type: "Multi-Specialty", ambulance: 5 },
+            { id: "h2", name: "Ganga Hospital", lat: 11.0256, lon: 76.9544, phone: "0422-2485000", emergency: "108", beds: 500, type: "Trauma Center", ambulance: 8 },
+            { id: "h3", name: "PSG Hospital", lat: 11.0170, lon: 76.9548, phone: "0422-2570170", emergency: "108", beds: 1000, type: "Teaching", ambulance: 10 },
+            { id: "h4", name: "Kovai Medical Center", lat: 11.0198, lon: 76.9698, phone: "0422-4323800", emergency: "108", beds: 400, type: "Multi-Specialty", ambulance: 6 },
+            { id: "h5", name: "Sri Ramakrishna Hospital", lat: 11.0214, lon: 76.9712, phone: "0422-4500000", emergency: "108", beds: 600, type: "Multi-Specialty", ambulance: 7 },
+            
+            // Chennai Region
+            { id: "h6", name: "Apollo Hospital Chennai", lat: 13.0102, lon: 80.2115, phone: "044-28290200", emergency: "108", beds: 600, type: "Corporate", ambulance: 12 },
+            { id: "h7", name: "MIOT International", lat: 13.0087, lon: 80.2419, phone: "044-42002288", emergency: "108", beds: 500, type: "Multi-Specialty", ambulance: 8 },
+            { id: "h8", name: "Fortis Malar", lat: 13.0184, lon: 80.2503, phone: "044-42892222", emergency: "108", beds: 200, type: "Cardiology", ambulance: 4 },
+            
+            // Madurai Region
+            { id: "h9", name: "Meenakshi Mission Hospital", lat: 9.9399, lon: 78.1187, phone: "0452-2587988", emergency: "108", beds: 600, type: "Multi-Specialty", ambulance: 9 },
+            { id: "h10", name: "Apollo Madurai", lat: 9.9541, lon: 78.1218, phone: "0452-2580555", emergency: "108", beds: 300, type: "Corporate", ambulance: 5 },
+            
+            // Tiruchirappalli
+            { id: "h11", name: "Kauvery Hospital Trichy", lat: 10.8155, lon: 78.6918, phone: "0431-4044000", emergency: "108", beds: 350, type: "Multi-Specialty", ambulance: 6 },
+            
+            // Salem
+            { id: "h12", name: "Manipal Hospital Salem", lat: 11.6716, lon: 78.1553, phone: "0427-6666666", emergency: "108", beds: 250, type: "Multi-Specialty", ambulance: 4 },
+            
+            // Tirunelveli
+            { id: "h13", name: "Tirunelveli Medical College", lat: 8.7246, lon: 77.7320, phone: "0462-2573805", emergency: "108", beds: 1000, type: "Government", ambulance: 15 },
+            
+            // Vellore
+            { id: "h14", name: "CMC Vellore", lat: 12.9267, lon: 79.1325, phone: "0416-2282010", emergency: "108", beds: 2000, type: "Mission", ambulance: 20 },
+            
+            // Additional hospitals
+            { id: "h15", name: "AIIMS Madurai", lat: 9.9816, lon: 78.0983, phone: "0452-2412345", emergency: "108", beds: 750, type: "Institute", ambulance: 10 },
+            { id: "h16", name: "SRM Hospital Chennai", lat: 12.8229, lon: 80.0414, phone: "044-47437500", emergency: "108", beds: 800, type: "Teaching", ambulance: 12 },
+            { id: "h17", name: "Chettinad Hospital", lat: 12.8823, lon: 80.0727, phone: "044-47411111", emergency: "108", beds: 500, type: "Multi-Specialty", ambulance: 7 },
+            { id: "h18", name: "Gleneagles Global Chennai", lat: 12.9897, lon: 80.1957, phone: "044-44777000", emergency: "108", beds: 350, type: "Corporate", ambulance: 6 },
+            { id: "h19", name: "Billroth Hospital", lat: 13.0595, lon: 80.2119, phone: "044-42911111", emergency: "108", beds: 250, type: "Multi-Specialty", ambulance: 4 },
+            { id: "h20", name: "SIMS Hospital Chennai", lat: 13.0165, lon: 80.2204, phone: "044-47494444", emergency: "108", beds: 400, type: "Multi-Specialty", ambulance: 8 },
+            { id: "h21", name: "KK Childs Hospital", lat: 13.0538, lon: 80.2113, phone: "044-28312233", emergency: "108", beds: 150, type: "Pediatric", ambulance: 3 },
+            { id: "h22", name: "Vasan Eye Hospital", lat: 11.0154, lon: 76.9588, phone: "0422-4212345", emergency: "108", beds: 50, type: "Specialty", ambulance: 2 },
+            { id: "h23", name: "Aravind Eye Hospital", lat: 10.7908, lon: 78.6886, phone: "0431-4023456", emergency: "108", beds: 100, type: "Eye Care", ambulance: 2 },
+            { id: "h24", name: "Madras Medical Mission", lat: 13.0680, lon: 80.2458, phone: "044-26565991", emergency: "108", beds: 300, type: "Cardiac", ambulance: 5 }
+        ];
+
+        // ============================================
+        // GLOBAL VARIABLES
+        // ============================================
+        let map;
+        let markers = {};
+        let hospitalMarkers = {};
+        let currentLat = 11.0183;
+        let currentLng = 76.9725;
+        let incidents = {};
+
+        // ============================================
+        // HAVERSINE DISTANCE FORMULA (ACCURATE)
+        // ============================================
+        function getDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Earth's radius in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        // ============================================
+        // FIND NEAREST HOSPITAL (CORRECT LOGIC - MINIMUM DISTANCE)
+        // ============================================
+        function findNearestHospital(lat, lon) {
+            let nearest = null;
+            let minDistance = Infinity;
+            
+            hospitals.forEach(hospital => {
+                const distance = getDistance(lat, lon, hospital.lat, hospital.lon);
+                
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    nearest = {
+                        ...hospital,
+                        distance: distance
+                    };
+                }
+            });
+            
+            return nearest;
+        }
+
+        // ============================================
+        // GET DISTANCE CATEGORY (0-5km, 5-10km, >10km)
+        // ============================================
+        function getDistanceCategory(distance) {
+            if (distance <= 5) return { text: "✅ Within range", class: "rule-good" };
+            if (distance <= 10) return { text: "⚠️ Far but acceptable", class: "rule-far" };
+            return { text: "❌ Too far", class: "rule-too-far" };
+        }
+
+        // ============================================
+        // UPDATE NEAREST HOSPITAL PREVIEW (REAL-TIME)
+        // ============================================
+        function updateNearestPreview() {
+            const lat = parseFloat(document.getElementById('latitude').value) || currentLat;
+            const lon = parseFloat(document.getElementById('longitude').value) || currentLng;
+            
+            const nearest = findNearestHospital(lat, lon);
+            
+            if (nearest) {
+                const category = getDistanceCategory(nearest.distance);
+                
+                document.getElementById('nearestPreviewContent').innerHTML = `
+                    <div class="nearest-item">
+                        <i class="fas fa-hospital"></i>
+                        <span><strong>${nearest.name}</strong></span>
+                    </div>
+                    <div class="nearest-item">
+                        <i class="fas fa-route"></i>
+                        <span>${nearest.distance.toFixed(2)} km <span class="distance-rule ${category.class}">${category.text}</span></span>
+                    </div>
+                    <div class="nearest-item">
+                        <i class="fas fa-phone"></i>
+                        <span>${nearest.phone}</span>
+                    </div>
+                    <div class="nearest-item">
+                        <i class="fas fa-ambulance"></i>
+                        <span>${nearest.ambulance} Ambulances</span>
+                    </div>
+                `;
+                
+                // Update nearest hospital card in summary
+                document.getElementById('nearestHospitalName').textContent = nearest.name;
+                document.getElementById('nearestHospitalDist').textContent = `${nearest.distance.toFixed(2)} km away`;
+            }
+        }
+
+        // ============================================
+        // ADD ACCIDENT (WITH CORRECT NEAREST HOSPITAL)
+        // ============================================
+        function addAccident() {
+            const lat = parseFloat(document.getElementById('latitude').value);
+            const lng = parseFloat(document.getElementById('longitude').value);
+            const severity = document.getElementById('severity').value;
+            const date = document.getElementById('accidentDate').value;
+            const timeInput = document.getElementById('accidentTime').value;
+            const status = document.getElementById('status').value;
+
+            if (!lat || !lng || !severity || !date || !timeInput) {
+                alert("⚠️ Please fill all fields");
+                return;
+            }
+
+            // Format time
+            const [hours, minutes] = timeInput.split(':');
+            const hour = parseInt(hours);
+            const ampm = hour >= 12 ? 'PM' : 'AM';
+            const hour12 = hour % 12 || 12;
+            const formattedTime = `${hour12}:${minutes} ${ampm}`;
+
+            // FIND NEAREST HOSPITAL (ONLY ONE)
+            const nearestHospital = findNearestHospital(lat, lng);
+            
+            if (!nearestHospital) {
+                alert("⚠️ No hospitals available");
+                return;
+            }
+
+            // Prepare accident data with ONLY the nearest hospital
+            const accidentData = {
+                latitude: lat,
+                longitude: lng,
+                severity: severity,
+                status: status,
+                date: date,
+                time: formattedTime,
+                timestamp: firebase.database.ServerValue.TIMESTAMP,
+                
+                // ONLY ONE HOSPITAL - THE NEAREST
+                assignedHospital: {
+                    id: nearestHospital.id,
+                    name: nearestHospital.name,
+                    phone: nearestHospital.phone,
+                    emergency: nearestHospital.emergency,
+                    beds: nearestHospital.beds,
+                    type: nearestHospital.type,
+                    ambulance: nearestHospital.ambulance
+                },
+                distanceToHospital: nearestHospital.distance,
+                
+                // Distance category
+                distanceCategory: getDistanceCategory(nearestHospital.distance).text,
+                
+                // Response tracking
+                ambulanceDispatched: false,
+                dispatchTime: null
+            };
+
+            // Save to Firebase
+            accidentsRef.push(accidentData)
+                .then(() => {
+                    alert(`✅ Incident Reported!\n\nNearest Hospital: ${nearestHospital.name}\nDistance: ${nearestHospital.distance.toFixed(2)} km`);
+                    document.getElementById('accidentTime').value = '';
+                })
+                .catch(error => {
+                    console.error("Error:", error);
+                    alert("Error reporting incident");
+                });
+        }
+
+        // ============================================
+        // INITIALIZE DASHBOARD
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            setTodayDate();
+            initMap();
+            detectUserLocation();
+            setupRealtimeListener();
+            updateNearestPreview();
+            
+            // Update preview every 2 seconds (real-time)
+            setInterval(updateNearestPreview, 2000);
+        });
+
+        function setTodayDate() {
+            const today = new Date();
+            const day = String(today.getDate()).padStart(2, '0');
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const year = today.getFullYear();
+            document.getElementById('accidentDate').value = `${day}-${month}-${year}`;
+        }
+
+        function initMap() {
+            map = L.map('accidentMap').setView([currentLat, currentLng], 11);
+            
+            L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                maxZoom: 20,
+                subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
+            }).addTo(map);
+            
+            // Add all hospital markers (for reference)
+            hospitals.forEach(hospital => {
+                const icon = L.divIcon({
+                    html: `<div style="background: #7C3AED; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white;"></div>`,
+                    iconSize: [16, 16],
+                    iconAnchor: [8, 8]
+                });
+                
+                const marker = L.marker([hospital.lat, hospital.lon], { icon }).addTo(map);
+                marker.bindPopup(`<b>${hospital.name}</b><br>${hospital.phone}`);
+                hospitalMarkers[hospital.id] = marker;
+            });
+        }
+
+        function detectUserLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        currentLat = position.coords.latitude;
+                        currentLng = position.coords.longitude;
+                        
+                        document.getElementById('latitude').value = currentLat.toFixed(6);
+                        document.getElementById('longitude').value = currentLng.toFixed(6);
+                        document.getElementById('locationStatus').innerHTML = 
+                            `📍 ${currentLat.toFixed(4)}°, ${currentLng.toFixed(4)}°`;
+                        
+                        updateNearestPreview();
+                        map.setView([currentLat, currentLng], 12);
+                    },
+                    (error) => {
+                        console.log("Using default location");
+                    }
+                );
+            }
+        }
+
+        function refreshLocation() {
+            detectUserLocation();
+        }
+
+        // ============================================
+        // REALTIME LISTENER
+        // ============================================
+        function setupRealtimeListener() {
+            accidentsRef.on('value', (snapshot) => {
+                incidents = snapshot.val() || {};
+                updateDashboard();
+            });
+        }
+
+        function updateDashboard() {
+            // Clear accident markers
+            Object.values(markers).forEach(m => map.removeLayer(m));
+            markers = {};
+            
+            let total = 0;
+            let active = 0;
+            let critical = 0;
+            let incidentList = [];
+            
+            if (incidents) {
+                Object.keys(incidents).forEach(key => {
+                    const inc = incidents[key];
+                    inc.id = key;
+                    
+                    total++;
+                    
+                    if (inc.status === 'New' || inc.status === 'Alert Sent') {
+                        active++;
+                    }
+                    
+                    if (inc.severity === 'High') {
+                        critical++;
+                    }
+                    
+                    incidentList.push(inc);
+                    addIncidentMarker(inc);
+                });
+            }
+            
+            // Update summary cards
+            document.getElementById('totalIncidents').textContent = total;
+            document.getElementById('activeDispatches').textContent = active;
+            document.getElementById('criticalCases').textContent = critical;
+            
+            populateTable(incidentList);
+        }
+
+        function addIncidentMarker(incident) {
+            let color;
+            switch(incident.severity) {
+                case 'High': color = '#DC2626'; break;
+                case 'Medium': color = '#D97706'; break;
+                case 'Low': color = '#059669'; break;
+                default: color = '#6B7280';
+            }
+            
+            const icon = L.divIcon({
+                html: `<div style="background: ${color}; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 10px rgba(0,0,0,0.3);"></div>`,
+                iconSize: [22, 22],
+                iconAnchor: [11, 11]
+            });
+            
+            const marker = L.marker([incident.latitude, incident.longitude], { icon }).addTo(map);
+            
+            // Highlight the assigned hospital on the map
+            let hospitalHtml = '';
+            if (incident.assignedHospital) {
+                hospitalHtml = `
+                    <p><strong>🏥 Assigned:</strong> ${incident.assignedHospital.name}</p>
+                    <p><strong>📞 Phone:</strong> ${incident.assignedHospital.phone}</p>
+                    <p><strong>📍 Distance:</strong> ${incident.distanceToHospital?.toFixed(2) || '?'} km</p>
+                `;
+            }
+            
+            marker.bindPopup(`
+                <b>🚨 Incident</b><br>
+                Severity: ${incident.severity}<br>
+                Status: ${incident.status}<br>
+                ${hospitalHtml}
+            `);
+            
+            markers[incident.id] = marker;
+        }
+
+        function populateTable(incidentList) {
+            const tbody = document.getElementById('incidentsTableBody');
+            
+            if (incidentList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 40px;">No incidents reported</td></tr>';
+                return;
+            }
+            
+            // Sort by date descending
+            incidentList.sort((a, b) => {
+                const dateA = a.date?.split('-').reverse().join('-') || '0';
+                const dateB = b.date?.split('-').reverse().join('-') || '0';
+                return new Date(dateB) - new Date(dateA);
+            });
+            
+            let html = '';
+            incidentList.forEach(inc => {
+                const statusClass = `status-${inc.status?.toLowerCase().replace(' ', '')}`;
+                const severityClass = `severity-${inc.severity?.toLowerCase()}`;
+                
+                html += `
+                    <tr>
+                        <td>${inc.date || 'N/A'}</td>
+                        <td>${inc.time || 'N/A'}</td>
+                        <td>${inc.latitude?.toFixed(4) || '?'}, ${inc.longitude?.toFixed(4) || '?'}</td>
+                        <td><span class="severity-badge ${severityClass}">${inc.severity || 'Unknown'}</span></td>
+                        <td>
+                            <span class="hospital-badge">
+                                ${inc.assignedHospital?.name || 'Not assigned'}
+                            </span>
+                        </td>
+                        <td>${inc.distanceToHospital?.toFixed(2) || '?'} km</td>
+                        <td><span class="status-badge ${statusClass}">${inc.status || 'New'}</span></td>
+                        <td>
+                            <button class="action-btn view-btn" onclick="window.open('https://www.google.com/maps?q=${inc.latitude},${inc.longitude}', '_blank')">
+                                <i class="fas fa-map-marked-alt"></i> View
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+
+        // ============================================
+        // UTILITY FUNCTIONS
+        // ============================================
+        function toggleForm() {
+            const form = document.getElementById('accidentForm');
+            const icon = document.getElementById('toggleIcon');
+            
+            if (form.style.display === 'none') {
+                form.style.display = 'block';
+                icon.className = 'fas fa-chevron-up';
+            } else {
+                form.style.display = 'none';
+                icon.className = 'fas fa-chevron-down';
+            }
+        }
+
+        function searchTable() {
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#incidentsTableBody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchText) ? '' : 'none';
+            });
+        }
+
+        function centerMap() {
+            const allMarkers = Object.values(markers);
+            if (allMarkers.length > 0) {
+                const group = L.featureGroup(allMarkers);
+                map.fitBounds(group.getBounds().pad(0.1));
+            } else {
+                map.setView([currentLat, currentLng], 11);
+            }
+        }
+
+        function logout() {
+            if (confirm('Sign out from Admin Dashboard?')) {
+                alert('Signed out successfully');
+            }
+        }
+    </script>
+</body>
+</html>

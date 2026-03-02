@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Command Center · Multilingual Alerts</title>
+    
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0A1929 0%, #1A2A3A 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .dashboard-container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            padding: 30px;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        /* Header Styles */
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid rgba(226, 232, 240, 0.3);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-area i {
+            font-size: 2.5rem;
+            color: #059669;
+            filter: drop-shadow(0 4px 6px rgba(5, 150, 105, 0.3));
+        }
+
+        .logo-area h1 {
+            font-size: 2rem;
+            color: #0A1929;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-area span {
+            font-size: 0.9rem;
+            color: #64748B;
+            display: block;
+            font-weight: 500;
+        }
+
+        .badge-hospital {
+            background: #059669;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            background: rgba(239, 246, 255, 0.9);
+            border-radius: 40px;
+            border: 1px solid #059669;
+        }
+
+        .system-status.online .status-dot {
+            width: 12px;
+            height: 12px;
+            background: #10B981;
+            border-radius: 50%;
+            box-shadow: 0 0 20px #10B981;
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-text {
+            color: #047857;
+            font-weight: 700;
+        }
+
+        .language-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: white;
+            padding: 8px 16px;
+            border-radius: 40px;
+            border: 2px solid #E2E8F0;
+            cursor: pointer;
+        }
+
+        .language-selector i {
+            color: #059669;
+        }
+
+        .language-selector select {
+            border: none;
+            background: transparent;
+            font-weight: 600;
+            color: #0F172A;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .admin-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 20px;
+            background: #1E293B;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+        }
+
+        .logout-btn {
+            padding: 12px 28px;
+            background: #EF4444;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .logout-btn:hover {
+            background: #DC2626;
+        }
+
+        /* Alert Banner - Multilingual */
+        .alert-banner {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            border-radius: 20px;
+            padding: 25px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            animation: soft-glow 2s infinite;
+            cursor: pointer;
+        }
+
+        @keyframes soft-glow {
+            0% { box-shadow: 0 10px 25px -5px rgba(5, 150, 105, 0.5); }
+            50% { box-shadow: 0 20px 35px -5px rgba(5, 150, 105, 0.8); }
+            100% { box-shadow: 0 10px 25px -5px rgba(5, 150, 105, 0.5); }
+        }
+
+        .alert-content {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .alert-content i {
+            font-size: 2.5rem;
+            animation: ring 1s infinite;
+        }
+
+        @keyframes ring {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(10deg); }
+            75% { transform: rotate(-10deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        .alert-text {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .alert-language {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 15px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+        }
+
+        /* Summary Cards */
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 25px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            border: 1px solid #E2E8F0;
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(5, 150, 105, 0.2);
+        }
+
+        .card-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+
+        .incoming .card-icon {
+            background: #FEE2E2;
+            color: #DC2626;
+        }
+
+        .preparing .card-icon {
+            background: #FEF3C7;
+            color: #D97706;
+        }
+
+        .admitted .card-icon {
+            background: #DCFCE7;
+            color: #059669;
+        }
+
+        .available-beds .card-icon {
+            background: #DBEAFE;
+            color: #2563EB;
+        }
+
+        .card-info h3 {
+            font-size: 0.9rem;
+            color: #64748B;
+            margin-bottom: 5px;
+        }
+
+        .card-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #0F172A;
+        }
+
+        /* Hospital Info Banner */
+        .hospital-info {
+            background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+            border-radius: 20px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .hospital-details {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .hospital-name-badge {
+            background: #FBBF24;
+            color: #1E3A8A;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 700;
+        }
+
+        /* Table Section */
+        .table-section {
+            background: white;
+            border-radius: 24px;
+            margin-bottom: 30px;
+            overflow: hidden;
+            border: 1px solid #E2E8F0;
+        }
+
+        .table-header {
+            padding: 20px 25px;
+            background: #F8FAFC;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        .table-header h3 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #0F172A;
+        }
+
+        .language-badge {
+            background: #059669;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-box {
+            padding: 12px 20px;
+            border: 2px solid #E2E8F0;
+            border-radius: 40px;
+            width: 300px;
+        }
+
+        .search-box:focus {
+            border-color: #059669;
+            outline: none;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            padding: 0 25px 25px 25px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            padding: 18px 16px;
+            text-align: left;
+            color: #475569;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            border-bottom: 2px solid #E2E8F0;
+            background: #F8FAFC;
+        }
+
+        td {
+            padding: 16px;
+            color: #1E293B;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        tr {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        tr:hover {
+            background: #EFF6FF !important;
+        }
+
+        .status-badge {
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .status-incoming {
+            background: #FEE2E2;
+            color: #DC2626;
+            border: 1px solid #FECACA;
+        }
+
+        .status-preparing {
+            background: #FEF3C7;
+            color: #D97706;
+            border: 1px solid #FDE68A;
+        }
+
+        .status-admitted {
+            background: #DCFCE7;
+            color: #059669;
+            border: 1px solid #86EFAC;
+        }
+
+        .severity-badge {
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .severity-high {
+            background: #FEE2E2;
+            color: #DC2626;
+            border: 1px solid #FECACA;
+        }
+
+        .severity-medium {
+            background: #FEF3C7;
+            color: #D97706;
+            border: 1px solid #FDE68A;
+        }
+
+        .severity-low {
+            background: #DCFCE7;
+            color: #059669;
+            border: 1px solid #86EFAC;
+        }
+
+        .action-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .prepare-btn {
+            background: #059669;
+            color: white;
+        }
+
+        .prepare-btn:hover {
+            background: #047857;
+        }
+
+        /* Map Section */
+        .map-section {
+            background: white;
+            border-radius: 24px;
+            margin-bottom: 30px;
+            overflow: hidden;
+            border: 1px solid #E2E8F0;
+        }
+
+        .map-header {
+            padding: 20px 25px;
+            background: #F8FAFC;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        #hospitalMap {
+            height: 350px;
+            width: 100%;
+        }
+
+        .map-legend {
+            padding: 15px 25px;
+            background: #F8FAFC;
+            display: flex;
+            gap: 25px;
+            border-top: 1px solid #E2E8F0;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .dot-red { background: #DC2626; }
+        .dot-orange { background: #D97706; }
+        .dot-green { background: #059669; }
+
+        /* Voice Alert Animation */
+        .voice-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #1E293B;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+        }
+
+        .voice-wave {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .voice-wave span {
+            width: 4px;
+            height: 15px;
+            background: #10B981;
+            border-radius: 2px;
+            animation: wave 1s infinite;
+        }
+
+        .voice-wave span:nth-child(2) { animation-delay: 0.2s; height: 20px; }
+        .voice-wave span:nth-child(3) { animation-delay: 0.4s; height: 12px; }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(0.5); }
+            50% { transform: scaleY(1.2); }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        
+        <!-- HEADER -->
+        <header class="dashboard-header">
+            <div class="logo-area">
+                <i class="fas fa-hospital"></i>
+                <div>
+                    <h1>Hospital Command Center</h1>
+                    <span>Multilingual Emergency Alerts · NLP Enabled</span>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <div class="badge-hospital">
+                    <i class="fas fa-ambulance"></i>
+                    <span id="hospitalName">KMCH Hospital</span>
+                </div>
+                <div class="system-status online">
+                    <span class="status-dot"></span>
+                    <span class="status-text">NLP Active</span>
+                </div>
+                
+                <!-- Language Selector -->
+                <div class="language-selector">
+                    <i class="fas fa-language"></i>
+                    <select id="languageSelect" onchange="changeLanguage()">
+                        <option value="en">🇬🇧 English</option>
+                        <option value="ta" selected>🇮🇳 தமிழ் (Tamil)</option>
+                        <option value="hi">🇮🇳 हिंदी (Hindi)</option>
+                        <option value="te">🇮🇳 తెలుగు (Telugu)</option>
+                    </select>
+                </div>
+
+                <!-- Voice Indicator -->
+                <div class="voice-indicator" id="voiceIndicator">
+                    <i class="fas fa-volume-up"></i>
+                    <div class="voice-wave">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <span id="currentLanguage">தமிழ்</span>
+                </div>
+
+                <div class="admin-profile">
+                    <i class="fas fa-user-md"></i>
+                    <span>Dr. Kumar</span>
+                </div>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Sign Out
+                </button>
+            </div>
+        </header>
+
+        <!-- MULTILINGUAL ALERT BANNER -->
+        <div class="alert-banner" id="alertBanner" onclick="showAlertDetails()">
+            <div class="alert-content">
+                <i class="fas fa-bell"></i>
+                <div>
+                    <div class="alert-text" id="alertMessage">
+                        🚑 அவசர நோயாளர் வருகிறார்
+                    </div>
+                    <div style="display: flex; gap: 15px; margin-top: 5px;">
+                        <span><i class="fas fa-map-marker-alt"></i> <span id="alertLocation">Gandhipuram, Coimbatore</span></span>
+                        <span><i class="fas fa-clock"></i> <span id="alertETA">5 minutes</span></span>
+                    </div>
+                </div>
+            </div>
+            <div class="alert-language" id="alertLanguage">
+                <i class="fas fa-language"></i> தமிழ் (Tamil)
+            </div>
+        </div>
+
+        <!-- HOSPITAL INFO BANNER -->
+        <div class="hospital-info">
+            <div class="hospital-details">
+                <i class="fas fa-building" style="font-size: 2rem;"></i>
+                <div>
+                    <h2>KMCH Hospital · Emergency Department</h2>
+                    <p>Available Beds: 45 | ICU: 12 | Ventilators: 8</p>
+                </div>
+            </div>
+            <div class="hospital-name-badge">
+                <i class="fas fa-check-circle"></i> Level 1 Trauma Center
+            </div>
+        </div>
+
+        <!-- SUMMARY CARDS -->
+        <div class="summary-cards">
+            <div class="card incoming">
+                <div class="card-icon">
+                    <i class="fas fa-ambulance"></i>
+                </div>
+                <div class="card-info">
+                    <h3 id="incomingLabel">🚑 வரும் நோயாளிகள்</h3>
+                    <span class="card-value" id="incomingCount">2</span>
+                </div>
+            </div>
+            <div class="card preparing">
+                <div class="card-icon">
+                    <i class="fas fa-procedures"></i>
+                </div>
+                <div class="card-info">
+                    <h3 id="preparingLabel">🛏️ தயாராக உள்ளது</h3>
+                    <span class="card-value" id="preparingCount">3</span>
+                </div>
+            </div>
+            <div class="card admitted">
+                <div class="card-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="card-info">
+                    <h3 id="admittedLabel">✅ அனுமதிக்கப்பட்டவர்கள்</h3>
+                    <span class="card-value" id="admittedCount">5</span>
+                </div>
+            </div>
+            <div class="card available-beds">
+                <div class="card-icon">
+                    <i class="fas fa-bed"></i>
+                </div>
+                <div class="card-info">
+                    <h3 id="bedsLabel">🛏️ காலி படுக்கைகள்</h3>
+                    <span class="card-value" id="availableBeds">45</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- INCOMING EMERGENCIES TABLE -->
+        <div class="table-section">
+            <div class="table-header">
+                <h3><i class="fas fa-ambulance" style="color: #059669;"></i> <span id="tableTitle">🚑 வரும் அவசர நோயாளிகள்</span></h3>
+                <div style="display: flex; gap: 15px;">
+                    <div class="language-badge">
+                        <i class="fas fa-robot"></i> NLP: <span id="nlpLanguage">தமிழ்</span>
+                    </div>
+                    <input type="text" class="search-box" id="searchInput" placeholder="🔍 தேடு..." onkeyup="searchTable()">
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table id="emergenciesTable">
+                    <thead>
+                        <tr>
+                            <th id="thTime">நேரம்</th>
+                            <th id="thLocation">இடம்</th>
+                            <th id="thSeverity">தீவிரம்</th>
+                            <th id="thDistance">தூரம்</th>
+                            <th id="thETA">சேரும் நேரம்</th>
+                            <th id="thStatus">நிலை</th>
+                            <th id="thActions">செயல்கள்</th>
+                        </tr>
+                    </thead>
+                    <tbody id="emergenciesTableBody">
+                        <tr onclick="showOnMap(1, 11.0168, 76.9558)">
+                            <td>10:25 PM</td>
+                            <td>Gandhipuram</td>
+                            <td><span class="severity-badge severity-high">HIGH</span></td>
+                            <td>2.3 km</td>
+                            <td>5 min</td>
+                            <td><span class="status-badge status-incoming">🚑 வருகிறது</span></td>
+                            <td onclick="event.stopPropagation()">
+                                <button class="action-btn prepare-btn" onclick="prepareForPatient(1)">
+                                    <i class="fas fa-check"></i> <span id="prepareBtn1">தயார்</span>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr onclick="showOnMap(2, 11.0256, 76.9644)">
+                            <td>10:15 PM</td>
+                            <td>RS Puram</td>
+                            <td><span class="severity-badge severity-medium">MEDIUM</span></td>
+                            <td>3.1 km</td>
+                            <td>7 min</td>
+                            <td><span class="status-badge status-preparing">🛏️ தயாராகிறது</span></td>
+                            <td onclick="event.stopPropagation()">
+                                <button class="action-btn prepare-btn" onclick="prepareForPatient(2)">
+                                    <i class="fas fa-check"></i> <span id="prepareBtn2">தயார்</span>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- MAP SECTION -->
+        <div class="map-section">
+            <div class="map-header">
+                <h3><i class="fas fa-map-marked-alt"></i> <span id="mapTitle">🗺️ நோயாளி வரும் வழித்தடம்</span></h3>
+                <button class="action-btn prepare-btn" onclick="centerMap()">
+                    <i class="fas fa-crosshairs"></i> <span id="centerBtn">மையப்படுத்து</span>
+                </button>
+            </div>
+            <div id="hospitalMap"></div>
+            <div class="map-legend">
+                <span><span class="legend-dot dot-red"></span> <span id="legendHigh">உயர் தீவிரம்</span></span>
+                <span><span class="legend-dot dot-orange"></span> <span id="legendMedium">மிதமான தீவிரம்</span></span>
+                <span><span class="legend-dot dot-green"></span> <span id="legendLow">குறைந்த தீவிரம்</span></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // MULTILINGUAL ALERT MESSAGES (NLP ENABLED)
+        // ============================================
+        const messages = {
+            en: {
+                // Alert Banner
+                alertMessage: "🚑 Emergency patient incoming",
+                alertLocation: "Gandhipuram, Coimbatore",
+                alertETA: "5 minutes",
+                alertLanguage: "English",
+                
+                // Summary Cards
+                incoming: "🚑 Incoming Patients",
+                preparing: "🛏️ Preparing",
+                admitted: "✅ Admitted",
+                beds: "🛏️ Available Beds",
+                
+                // Table
+                tableTitle: "🚑 Incoming Emergencies",
+                thTime: "Time",
+                thLocation: "Location",
+                thSeverity: "Severity",
+                thDistance: "Distance",
+                thETA: "ETA",
+                thStatus: "Status",
+                thActions: "Actions",
+                
+                // Status
+                statusIncoming: "🚑 Incoming",
+                statusPreparing: "🛏️ Preparing",
+                
+                // Buttons
+                prepareBtn: "Prepare",
+                
+                // Map
+                mapTitle: "🗺️ Patient Route",
+                centerBtn: "Center",
+                legendHigh: "High Severity",
+                legendMedium: "Medium Severity",
+                legendLow: "Low Severity",
+                
+                // Voice
+                voiceText: "Accident detected near Gandhipuram. Emergency patient incoming to KMCH Hospital. Estimated arrival time 5 minutes. Please prepare emergency unit."
+            },
+            ta: {
+                alertMessage: "🚑 அவசர நோயாளர் வருகிறார்",
+                alertLocation: "காந்திபுரம், கோயம்புத்தூர்",
+                alertETA: "5 நிமிடங்கள்",
+                alertLanguage: "தமிழ்",
+                
+                incoming: "🚑 வரும் நோயாளிகள்",
+                preparing: "🛏️ தயாராக உள்ளது",
+                admitted: "✅ அனுமதிக்கப்பட்டவர்கள்",
+                beds: "🛏️ காலி படுக்கைகள்",
+                
+                tableTitle: "🚑 வரும் அவசர நோயாளிகள்",
+                thTime: "நேரம்",
+                thLocation: "இடம்",
+                thSeverity: "தீவிரம்",
+                thDistance: "தூரம்",
+                thETA: "சேரும் நேரம்",
+                thStatus: "நிலை",
+                thActions: "செயல்கள்",
+                
+                statusIncoming: "🚑 வருகிறது",
+                statusPreparing: "🛏️ தயாராகிறது",
+                
+                prepareBtn: "தயார்",
+                
+                mapTitle: "🗺️ நோயாளி வரும் வழித்தடம்",
+                centerBtn: "மையப்படுத்து",
+                legendHigh: "உயர் தீவிரம்",
+                legendMedium: "மிதமான தீவிரம்",
+                legendLow: "குறைந்த தீவிரம்",
+                
+                voiceText: "காந்திபுரம் அருகே விபத்து ஏற்பட்டுள்ளது. அவசர நோயாளர் கேஎம்சிஎச் மருத்துவமனைக்கு வருகிறார். சேரும் நேரம் 5 நிமிடங்கள். அவசர பிரிவை தயார் செய்யவும்."
+            },
+            hi: {
+                alertMessage: "🚑 आपातकालीन रोगी आ रहा है",
+                alertLocation: "गांधीपुरम, कोयंबटूर",
+                alertETA: "5 मिनट",
+                alertLanguage: "हिंदी",
+                
+                incoming: "🚑 आने वाले रोगी",
+                preparing: "🛏️ तैयार हो रहे",
+                admitted: "✅ भर्ती",
+                beds: "🛏️ खाली बेड",
+                
+                tableTitle: "🚑 आने वाली आपातकालीन",
+                thTime: "समय",
+                thLocation: "स्थान",
+                thSeverity: "गंभीरता",
+                thDistance: "दूरी",
+                thETA: "आगमन समय",
+                thStatus: "स्थिति",
+                thActions: "कार्य",
+                
+                statusIncoming: "🚑 आ रहा है",
+                statusPreparing: "🛏️ तैयार हो रहा",
+                
+                prepareBtn: "तैयार",
+                
+                mapTitle: "🗺️ रोगी का मार्ग",
+                centerBtn: "केंद्रित",
+                legendHigh: "उच्च गंभीरता",
+                legendMedium: "मध्यम गंभीरता",
+                legendLow: "निम्न गंभीरता",
+                
+                voiceText: "गांधीपुरम के पास दुर्घटना हुई है। आपातकालीन रोगी केएमसीएच अस्पताल आ रहा है। अनुमानित समय 5 मिनट। कृपया आपातकालीन इकाई तैयार करें।"
+            },
+            te: {
+                alertMessage: "🚑 అత్యవసర రోగి వస్తున్నారు",
+                alertLocation: "గాంధీపురం, కోయంబత్తూరు",
+                alertETA: "5 నిమిషాలు",
+                alertLanguage: "తెలుగు",
+                
+                incoming: "🚑 వస్తున్న రోగులు",
+                preparing: "🛏️ సిద్ధమవుతున్న",
+                admitted: "✅ చేరిన",
+                beds: "🛏️ ఖాళీ బెడ్లు",
+                
+                tableTitle: "🚑 వస్తున్న అత్యవసరాలు",
+                thTime: "సమయం",
+                thLocation: "ప్రదేశం",
+                thSeverity: "తీవ్రత",
+                thDistance: "దూరం",
+                thETA: "చేరే సమయం",
+                thStatus: "స్థితి",
+                thActions: "చర్యలు",
+                
+                statusIncoming: "🚑 వస్తుంది",
+                statusPreparing: "🛏️ సిద్ధమవుతుంది",
+                
+                prepareBtn: "సిద్ధం",
+                
+                mapTitle: "🗺️ రోగి మార్గం",
+                centerBtn: "కేంద్రీకరించు",
+                legendHigh: "అధిక తీవ్రత",
+                legendMedium: "మధ్యస్థ తీవ్రత",
+                legendLow: "తక్కువ తీవ్రత",
+                
+                voiceText: "గాంధీపురం సమీపంలో ప్రమాదం జరిగింది. అత్యవసర రోగి KMCH ఆస్పత్రికి వస్తున్నారు. చేరే సమయం 5 నిమిషాలు. దయచేసి అత్యవసర విభాగాన్ని సిద్ధం చేయండి."
+            }
+        };
+
+        // ============================================
+        // GLOBAL VARIABLES
+        // ============================================
+        let map;
+        let currentLanguage = 'ta'; // Default Tamil
+        let currentLat = 11.0183; // Hospital location
+        let currentLng = 76.9725;
+        let speechSynthesis = window.speechSynthesis;
+        let currentUtterance = null;
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            initVoices(); // Initialize voices
+            updateLanguage('ta');
+            
+            // Play voice after a short delay to ensure voices are loaded
+            setTimeout(() => {
+                playVoiceAlert('ta');
+            }, 1000);
+            
+            // Simulate incoming alerts every 30 seconds
+            setInterval(() => {
+                simulateNewAlert();
+            }, 30000);
+        });
+
+        // ============================================
+        // TEXT-TO-SPEECH (VOICE ALERT) - COMPLETELY FIXED
+        // ============================================
+        function playVoiceAlert(lang) {
+            // Stop any ongoing speech
+            if (currentUtterance) {
+                try {
+                    speechSynthesis.cancel();
+                } catch (e) {
+                    console.log("Error cancelling speech:", e);
+                }
+            }
+            
+            const msg = messages[lang];
+            const text = msg.voiceText;
+            
+            // Create utterance
+            currentUtterance = new SpeechSynthesisUtterance(text);
+            
+            // Set language codes properly
+            if (lang === 'ta') {
+                currentUtterance.lang = 'ta-IN'; // Tamil
+            } else if (lang === 'hi') {
+                currentUtterance.lang = 'hi-IN'; // Hindi
+            } else if (lang === 'te') {
+                currentUtterance.lang = 'te-IN'; // Telugu
+            } else {
+                currentUtterance.lang = 'en-US'; // English
+            }
+            
+            // Set voice properties
+            currentUtterance.rate = 0.9;
+            currentUtterance.pitch = 1;
+            currentUtterance.volume = 1;
+            
+            // Show voice indicator
+            const indicator = document.getElementById('voiceIndicator');
+            indicator.style.background = '#10B981';
+            
+            // When speech ends, reset indicator
+            currentUtterance.onend = function() {
+                indicator.style.background = '#1E293B';
+            };
+            
+            // Error handling
+            currentUtterance.onerror = function(event) {
+                console.log('Speech error:', event.error);
+                indicator.style.background = '#1E293B';
+            };
+            
+            // Speak
+            try {
+                speechSynthesis.speak(currentUtterance);
+            } catch (e) {
+                console.log('Speech synthesis error:', e);
+                indicator.style.background = '#1E293B';
+            }
+            
+            // Safety timeout
+            setTimeout(() => {
+                indicator.style.background = '#1E293B';
+            }, 5000);
+        }
+
+        // Function to load and announce available voices
+        function announceAvailableVoices() {
+            const voices = speechSynthesis.getVoices();
+            console.log("Available voices:", voices.map(v => v.lang + " - " + v.name));
+            
+            // Check if we have Indian languages
+            const hasTamil = voices.some(v => v.lang.includes('ta'));
+            const hasHindi = voices.some(v => v.lang.includes('hi'));
+            const hasTelugu = voices.some(v => v.lang.includes('te'));
+            const hasEnglish = voices.some(v => v.lang.includes('en'));
+            
+            console.log("Tamil available:", hasTamil);
+            console.log("Hindi available:", hasHindi);
+            console.log("Telugu available:", hasTelugu);
+            console.log("English available:", hasEnglish);
+        }
+
+        // Initialize voices with multiple attempts
+        function initVoices() {
+            if (speechSynthesis) {
+                // First attempt
+                speechSynthesis.getVoices();
+                announceAvailableVoices();
+                
+                // Second attempt after delay
+                setTimeout(() => {
+                    speechSynthesis.getVoices();
+                    announceAvailableVoices();
+                }, 500);
+                
+                // Third attempt after longer delay
+                setTimeout(() => {
+                    speechSynthesis.getVoices();
+                    announceAvailableVoices();
+                }, 1500);
+            }
+        }
+
+        function initMap() {
+            map = L.map('hospitalMap').setView([currentLat, currentLng], 13);
+            
+            L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                maxZoom: 20,
+                subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
+            }).addTo(map);
+            
+            // Add hospital marker
+            L.marker([currentLat, currentLng]).addTo(map)
+                .bindPopup('<b>KMCH Hospital</b><br>Emergency Unit');
+            
+            // Add accident markers (simulated)
+            addAccidentMarker(11.0168, 76.9558, 'high');
+            addAccidentMarker(11.0256, 76.9644, 'medium');
+        }
+
+        function addAccidentMarker(lat, lng, severity) {
+            let color = severity === 'high' ? '#DC2626' : (severity === 'medium' ? '#D97706' : '#059669');
+            
+            L.marker([lat, lng], {
+                icon: L.divIcon({
+                    html: `<div style="background: ${color}; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white;"></div>`,
+                    iconSize: [22, 22],
+                    iconAnchor: [11, 11]
+                })
+            }).addTo(map).bindPopup(`<b>Accident Location</b><br>Severity: ${severity}`);
+        }
+
+        // ============================================
+        // MULTILINGUAL FUNCTIONS
+        // ============================================
+        function changeLanguage() {
+            const lang = document.getElementById('languageSelect').value;
+            updateLanguage(lang);
+            
+            // Small delay to ensure UI updates before voice plays
+            setTimeout(() => {
+                playVoiceAlert(lang);
+            }, 100);
+        }
+
+        function updateLanguage(lang) {
+            currentLanguage = lang;
+            const msg = messages[lang];
+            
+            // Update alert banner
+            document.getElementById('alertMessage').textContent = msg.alertMessage;
+            document.getElementById('alertLocation').textContent = msg.alertLocation;
+            document.getElementById('alertETA').textContent = msg.alertETA;
+            document.getElementById('alertLanguage').innerHTML = `<i class="fas fa-language"></i> ${msg.alertLanguage}`;
+            
+            // Update summary cards
+            document.getElementById('incomingLabel').textContent = msg.incoming;
+            document.getElementById('preparingLabel').textContent = msg.preparing;
+            document.getElementById('admittedLabel').textContent = msg.admitted;
+            document.getElementById('bedsLabel').textContent = msg.beds;
+            
+            // Update table
+            document.getElementById('tableTitle').textContent = msg.tableTitle;
+            document.getElementById('thTime').textContent = msg.thTime;
+            document.getElementById('thLocation').textContent = msg.thLocation;
+            document.getElementById('thSeverity').textContent = msg.thSeverity;
+            document.getElementById('thDistance').textContent = msg.thDistance;
+            document.getElementById('thETA').textContent = msg.thETA;
+            document.getElementById('thStatus').textContent = msg.thStatus;
+            document.getElementById('thActions').textContent = msg.thActions;
+            
+            // Update status badges
+            document.querySelectorAll('.status-badge').forEach((badge, index) => {
+                if (index === 0) badge.textContent = msg.statusIncoming;
+                if (index === 1) badge.textContent = msg.statusPreparing;
+            });
+            
+            // Update buttons
+            document.getElementById('prepareBtn1').textContent = msg.prepareBtn;
+            document.getElementById('prepareBtn2').textContent = msg.prepareBtn;
+            
+            // Update map
+            document.getElementById('mapTitle').textContent = msg.mapTitle;
+            document.getElementById('centerBtn').textContent = msg.centerBtn;
+            document.getElementById('legendHigh').textContent = msg.legendHigh;
+            document.getElementById('legendMedium').textContent = msg.legendMedium;
+            document.getElementById('legendLow').textContent = msg.legendLow;
+            
+            // Update language indicator
+            document.getElementById('currentLanguage').textContent = msg.alertLanguage;
+            document.getElementById('nlpLanguage').textContent = msg.alertLanguage;
+        }
+
+        // ============================================
+        // SIMULATE NEW ALERT
+        // ============================================
+        function simulateNewAlert() {
+            // Play voice alert
+            playVoiceAlert(currentLanguage);
+            
+            // Flash banner
+            const banner = document.getElementById('alertBanner');
+            banner.style.animation = 'none';
+            setTimeout(() => {
+                banner.style.animation = 'soft-glow 2s infinite';
+            }, 100);
+            
+            // Update incoming count
+            const count = parseInt(document.getElementById('incomingCount').textContent) + 1;
+            document.getElementById('incomingCount').textContent = count;
+        }
+
+        // ============================================
+        // OTHER FUNCTIONS
+        // ============================================
+        function showOnMap(id, lat, lng) {
+            map.setView([lat, lng], 16);
+            
+            // Add temporary highlight
+            L.popup()
+                .setLatLng([lat, lng])
+                .setContent(`<b>Incident #${id}</b><br>ETA: 5 minutes`)
+                .openOn(map);
+        }
+
+        function prepareForPatient(id) {
+            alert(messages[currentLanguage].prepareBtn + ' for patient #' + id);
+            
+            // Update status
+            const status = event.target.closest('tr').querySelector('.status-badge');
+            if (status) {
+                status.textContent = messages[currentLanguage].statusPreparing;
+                status.className = 'status-badge status-preparing';
+            }
+        }
+
+        function centerMap() {
+            map.setView([currentLat, currentLng], 13);
+        }
+
+        function searchTable() {
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#emergenciesTableBody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchText) ? '' : 'none';
+            });
+        }
+
+        function showAlertDetails() {
+            alert(messages[currentLanguage].voiceText);
+        }
+
+        function logout() {
+            if (confirm('Sign out from Hospital Dashboard?')) {
+                alert('Signed out successfully');
+            }
+        }
+    </script>
+</body>
+</html>

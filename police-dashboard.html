@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Police Command Center · Real-Time Incident Response</title>
+    
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0A1929 0%, #1A2A3A 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .dashboard-container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            padding: 30px;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        /* Header Styles */
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid rgba(226, 232, 240, 0.3);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-area i {
+            font-size: 2.5rem;
+            color: #2563EB;
+            filter: drop-shadow(0 4px 6px rgba(37, 99, 235, 0.3));
+        }
+
+        .logo-area h1 {
+            font-size: 2rem;
+            color: #0A1929;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-area span {
+            font-size: 0.9rem;
+            color: #64748B;
+            display: block;
+            font-weight: 500;
+        }
+
+        .badge-police {
+            background: #1E3A8A;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge-police i {
+            color: #FBBF24;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            background: rgba(239, 246, 255, 0.9);
+            border-radius: 40px;
+            border: 1px solid #2563EB;
+        }
+
+        .system-status.online .status-dot {
+            width: 12px;
+            height: 12px;
+            background: #10B981;
+            border-radius: 50%;
+            box-shadow: 0 0 20px #10B981;
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-text {
+            color: #1E40AF;
+            font-weight: 700;
+        }
+
+        .admin-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 20px;
+            background: #1E293B;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+        }
+
+        .admin-profile i {
+            color: #FBBF24;
+        }
+
+        .logout-btn {
+            padding: 12px 28px;
+            background: #EF4444;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logout-btn:hover {
+            background: #DC2626;
+            transform: translateY(-2px);
+        }
+
+        /* Alert Banner */
+        .alert-banner {
+            background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
+            border-radius: 20px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            animation: glow-red 2s infinite;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .alert-banner:hover {
+            transform: scale(1.02);
+        }
+
+        @keyframes glow-red {
+            0% { box-shadow: 0 10px 25px -5px rgba(220, 38, 38, 0.5); }
+            50% { box-shadow: 0 20px 35px -5px rgba(220, 38, 38, 0.8); }
+            100% { box-shadow: 0 10px 25px -5px rgba(220, 38, 38, 0.5); }
+        }
+
+        .alert-content {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .alert-content i {
+            font-size: 2.5rem;
+            animation: ring 1s infinite;
+        }
+
+        @keyframes ring {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(10deg); }
+            75% { transform: rotate(-10deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        .alert-count {
+            background: white;
+            color: #B91C1C;
+            padding: 5px 15px;
+            border-radius: 40px;
+            font-weight: 800;
+            font-size: 1.5rem;
+        }
+
+        /* Summary Cards */
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 25px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            border: 1px solid #E2E8F0;
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(37, 99, 235, 0.2);
+        }
+
+        .card-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+
+        .new-incidents .card-icon {
+            background: #FEE2E2;
+            color: #DC2626;
+        }
+
+        .ontheway .card-icon {
+            background: #FEF3C7;
+            color: #D97706;
+        }
+
+        .reached .card-icon {
+            background: #DBEAFE;
+            color: #2563EB;
+        }
+
+        .closed .card-icon {
+            background: #DCFCE7;
+            color: #059669;
+        }
+
+        .avg-response .card-icon {
+            background: #F3E8FF;
+            color: #7C3AED;
+        }
+
+        .card-info h3 {
+            font-size: 0.9rem;
+            color: #64748B;
+            margin-bottom: 5px;
+        }
+
+        .card-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #0F172A;
+        }
+
+        /* Filter Buttons */
+        .filter-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: white;
+            color: #475569;
+            border: 2px solid #E2E8F0;
+        }
+
+        .filter-btn.active {
+            background: #2563EB;
+            color: white;
+            border-color: #2563EB;
+        }
+
+        .filter-btn:hover {
+            background: #2563EB;
+            color: white;
+        }
+
+        /* Police Station Banner */
+        .station-banner {
+            background: linear-gradient(135deg, #1E3A8A 0%, #1E40AF 100%);
+            border-radius: 20px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .station-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .station-badge {
+            background: #FBBF24;
+            color: #1E3A8A;
+            padding: 10px 25px;
+            border-radius: 40px;
+            font-weight: 700;
+        }
+
+        /* Table Section */
+        .table-section {
+            background: white;
+            border-radius: 24px;
+            margin-bottom: 30px;
+            overflow: hidden;
+            border: 1px solid #E2E8F0;
+        }
+
+        .table-header {
+            padding: 20px 25px;
+            background: #F8FAFC;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        .table-header h3 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #0F172A;
+        }
+
+        .search-box {
+            padding: 12px 20px;
+            border: 2px solid #E2E8F0;
+            border-radius: 40px;
+            width: 300px;
+            font-size: 0.95rem;
+        }
+
+        .search-box:focus {
+            border-color: #2563EB;
+            outline: none;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            padding: 0 25px 25px 25px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            padding: 18px 16px;
+            text-align: left;
+            color: #475569;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            border-bottom: 2px solid #E2E8F0;
+            background: #F8FAFC;
+        }
+
+        td {
+            padding: 16px;
+            color: #1E293B;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        tr {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        tr:hover {
+            background: #EFF6FF !important;
+        }
+
+        tr.active-row {
+            background: #DBEAFE !important;
+            border-left: 4px solid #2563EB;
+        }
+
+        .status-badge {
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .status-new {
+            background: #FEE2E2;
+            color: #DC2626;
+            border: 1px solid #FECACA;
+        }
+
+        .status-ontheway {
+            background: #FEF3C7;
+            color: #D97706;
+            border: 1px solid #FDE68A;
+        }
+
+        .status-reached {
+            background: #DBEAFE;
+            color: #2563EB;
+            border: 1px solid #BFDBFE;
+        }
+
+        .status-closed {
+            background: #DCFCE7;
+            color: #059669;
+            border: 1px solid #86EFAC;
+        }
+
+        .severity-badge {
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .severity-high {
+            background: #FEE2E2;
+            color: #DC2626;
+            border: 1px solid #FECACA;
+        }
+
+        .severity-medium {
+            background: #FEF3C7;
+            color: #D97706;
+            border: 1px solid #FDE68A;
+        }
+
+        .severity-low {
+            background: #DCFCE7;
+            color: #059669;
+            border: 1px solid #86EFAC;
+        }
+
+        .action-btn {
+            padding: 8px 16px;
+            margin: 0 4px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .nav-btn {
+            background: #2563EB;
+            color: white;
+        }
+
+        .nav-btn:hover {
+            background: #1D4ED8;
+            transform: translateY(-2px);
+        }
+
+        .status-btn {
+            background: #F3F4F6;
+            color: #4B5563;
+        }
+
+        .status-btn:hover {
+            background: #E5E7EB;
+        }
+
+        .view-btn {
+            background: #10B981;
+            color: white;
+        }
+
+        .view-btn:hover {
+            background: #059669;
+        }
+
+        /* Map Section */
+        .map-section {
+            background: white;
+            border-radius: 24px;
+            margin-bottom: 30px;
+            overflow: hidden;
+            border: 1px solid #E2E8F0;
+        }
+
+        .map-header {
+            padding: 20px 25px;
+            background: #F8FAFC;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        #responseMap {
+            height: 400px;
+            width: 100%;
+            background: #E8EDF2;
+        }
+
+        .map-legend {
+            padding: 15px 25px;
+            background: #F8FAFC;
+            display: flex;
+            gap: 25px;
+            border-top: 1px solid #E2E8F0;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .dot-red { background: #DC2626; }
+        .dot-orange { background: #D97706; }
+        .dot-green { background: #059669; }
+        .dot-blue { background: #2563EB; }
+        .dot-purple { background: #7C3AED; }
+
+        /* Emergency Details Panel */
+        .details-panel {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-top: 20px;
+            border: 1px solid #E2E8F0;
+            display: none;
+        }
+
+        .details-panel.active {
+            display: block;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #E2E8F0;
+        }
+
+        .panel-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .info-item {
+            background: #F8FAFC;
+            padding: 15px;
+            border-radius: 16px;
+        }
+
+        .info-label {
+            color: #64748B;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #0F172A;
+        }
+
+        .timer {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #2563EB;
+            font-family: monospace;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .new-incident-flash {
+            animation: flash 1s infinite;
+        }
+
+        @keyframes flash {
+            0% { background-color: #FEE2E2; }
+            50% { background-color: #FCA5A5; }
+            100% { background-color: #FEE2E2; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        
+        <!-- HEADER -->
+        <header class="dashboard-header">
+            <div class="logo-area">
+                <i class="fas fa-shield-haltered"></i>
+                <div>
+                    <h1>Police Command Center</h1>
+                    <span>Real-Time Emergency Response System</span>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <div class="badge-police">
+                    <i class="fas fa-building"></i>
+                    <span id="policeStationName">Central Police Station</span>
+                </div>
+                <div class="system-status online">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Patrol Active</span>
+                </div>
+                <div class="admin-profile">
+                    <i class="fas fa-user-shield"></i>
+                    <span id="officerName">Officer Kumar</span>
+                </div>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Sign Out
+                </button>
+            </div>
+        </header>
+
+        <!-- AUTO ASSIGNED POLICE STATION BANNER -->
+        <div class="station-banner">
+            <div class="station-info">
+                <i class="fas fa-map-marker-alt" style="font-size: 2rem;"></i>
+                <div>
+                    <h2>🚓 Your Police Station: Central Police Station</h2>
+                    <p>Auto-assigned based on your location · 2km radius · 24x7 patrol</p>
+                </div>
+            </div>
+            <div class="station-badge">
+                <i class="fas fa-shield-alt"></i> Station ID: CPS-001
+            </div>
+        </div>
+
+        <!-- ALERT BANNER (shows when new incident arrives) -->
+        <div class="alert-banner" id="alertBanner" onclick="showNewIncidents()" style="display: none;">
+            <div class="alert-content">
+                <i class="fas fa-bell"></i>
+                <div>
+                    <h2 style="font-size: 1.5rem;">🚨 NEW EMERGENCY ALERT</h2>
+                    <p id="alertMessage">New incident detected nearby. Click to view.</p>
+                </div>
+            </div>
+            <div class="alert-count" id="newIncidentCount">1</div>
+        </div>
+
+        <!-- SUMMARY CARDS -->
+        <div class="summary-cards">
+            <div class="card new-incidents">
+                <div class="card-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="card-info">
+                    <h3>New Incidents</h3>
+                    <span class="card-value" id="newCount">0</span>
+                </div>
+            </div>
+            <div class="card ontheway">
+                <div class="card-icon">
+                    <i class="fas fa-road"></i>
+                </div>
+                <div class="card-info">
+                    <h3>On The Way</h3>
+                    <span class="card-value" id="onthewayCount">0</span>
+                </div>
+            </div>
+            <div class="card reached">
+                <div class="card-icon">
+                    <i class="fas fa-map-pin"></i>
+                </div>
+                <div class="card-info">
+                    <h3>Reached</h3>
+                    <span class="card-value" id="reachedCount">0</span>
+                </div>
+            </div>
+            <div class="card closed">
+                <div class="card-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="card-info">
+                    <h3>Closed</h3>
+                    <span class="card-value" id="closedCount">0</span>
+                </div>
+            </div>
+            <div class="card avg-response">
+                <div class="card-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="card-info">
+                    <h3>Avg Response</h3>
+                    <span class="card-value" id="avgResponse">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- FILTER BUTTONS -->
+        <div class="filter-section">
+            <button class="filter-btn active" onclick="filterIncidents('all')">📋 All</button>
+            <button class="filter-btn" onclick="filterIncidents('New')">🆕 New</button>
+            <button class="filter-btn" onclick="filterIncidents('On The Way')">🚓 On The Way</button>
+            <button class="filter-btn" onclick="filterIncidents('Reached')">📍 Reached</button>
+            <button class="filter-btn" onclick="filterIncidents('Closed')">✅ Closed</button>
+        </div>
+
+        <!-- INCIDENTS TABLE -->
+        <div class="table-section">
+            <div class="table-header">
+                <h3><i class="fas fa-list-alt" style="color: #2563EB;"></i> Assigned Incidents · Real-Time Updates</h3>
+                <div style="display: flex; gap: 15px;">
+                    <input type="text" class="search-box" id="searchInput" placeholder="🔍 Search incidents..." onkeyup="searchIncidents()">
+                    <button class="action-btn view-btn" onclick="exportReport()">
+                        <i class="fas fa-download"></i> Export Report
+                    </button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table id="incidentsTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Location</th>
+                            <th>Severity</th>
+                            <th>Assigned Hospital</th>
+                            <th>Distance</th>
+                            <th>Status</th>
+                            <th>Response Time</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incidentsTableBody">
+                        <tr>
+                            <td colspan="9" style="text-align: center; padding: 40px;">
+                                <i class="fas fa-spinner fa-spin"></i> Loading incidents...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- MAP AND DETAILS SECTION -->
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 30px;">
+            <!-- MAP -->
+            <div class="map-section" style="margin-bottom: 0;">
+                <div class="map-header">
+                    <h3><i class="fas fa-map-marked-alt"></i> Live Response Map</h3>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="action-btn nav-btn" onclick="centerOnMyLocation()">
+                            <i class="fas fa-location-dot"></i> My Station
+                        </button>
+                        <button class="action-btn view-btn" onclick="refreshMap()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+                <div id="responseMap"></div>
+                <div class="map-legend">
+                    <span><span class="legend-dot dot-red"></span> Accident</span>
+                    <span><span class="legend-dot dot-blue"></span> Police Station</span>
+                    <span><span class="legend-dot dot-purple"></span> Hospital</span>
+                    <span><span class="legend-dot dot-orange"></span> On The Way</span>
+                    <span><i class="fas fa-route" style="color: #2563EB;"></i> Route</span>
+                </div>
+            </div>
+
+            <!-- EMERGENCY DETAILS PANEL -->
+            <div class="details-panel active" id="detailsPanel">
+                <div class="panel-header">
+                    <h3><i class="fas fa-info-circle" style="color: #2563EB;"></i> Emergency Details</h3>
+                    <span class="status-badge status-new" id="detailStatus">New</span>
+                </div>
+                <div id="detailContent">
+                    <div style="text-align: center; color: #94A3B8; padding: 30px;">
+                        <i class="fas fa-hand-pointer" style="font-size: 3rem; margin-bottom: 15px;"></i>
+                        <p>Click on any incident to view details</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AUDIO NOTIFICATION (hidden) -->
+        <audio id="alertSound" preload="auto">
+            <source src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3" type="audio/mpeg">
+        </audio>
+    </div>
+
+    <script>
+        // ============================================
+        // FIREBASE CONFIG
+        // ============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDDrgUn-Z239VXW96lBgy9BCaG0HAF0Z4U",
+            authDomain: "smartaccidentdetection-29f6a.firebaseapp.com",
+            databaseURL: "https://smartaccidentdetection-29f6a-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "smartaccidentdetection-29f6a",
+            storageBucket: "smartaccidentdetection-29f6a.appspot.com",
+            messagingSenderId: "1068721193208",
+            appId: "1:1068721193208:web:6d7b62f0ec724a53d0fb0d"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const incidentsRef = database.ref('accidents');
+
+        // ============================================
+        // POLICE STATION DATABASE (for auto-assignment)
+        // ============================================
+        const policeStations = [
+            { id: "ps1", name: "Central Police Station", lat: 11.0183, lon: 76.9725, phone: "100", officers: 25, jurisdiction: "Central" },
+            { id: "ps2", name: "North Police Station", lat: 11.0356, lon: 76.9544, phone: "100", officers: 18, jurisdiction: "North" },
+            { id: "ps3", name: "South Police Station", lat: 11.0070, lon: 76.9648, phone: "100", officers: 22, jurisdiction: "South" },
+            { id: "ps4", name: "East Police Station", lat: 11.0258, lon: 76.9898, phone: "100", officers: 20, jurisdiction: "East" },
+            { id: "ps5", name: "West Police Station", lat: 11.0094, lon: 76.9412, phone: "100", officers: 19, jurisdiction: "West" },
+            { id: "ps6", name: "Traffic Police Unit", lat: 11.0214, lon: 76.9812, phone: "100", officers: 15, jurisdiction: "Highways" },
+            { id: "ps7", name: "Railway Police", lat: 11.0152, lon: 76.9558, phone: "100", officers: 12, jurisdiction: "Railway" },
+            { id: "ps8", name: "Cyber Crime Police", lat: 11.0298, lon: 76.9785, phone: "100", officers: 10, jurisdiction: "Cyber" }
+        ];
+
+        // ============================================
+        // GLOBAL VARIABLES
+        // ============================================
+        let map;
+        let currentLat = 11.0183; // Default police station
+        let currentLng = 76.9725;
+        let incidents = {};
+        let markers = {};
+        let polylines = {};
+        let selectedIncident = null;
+        let audio = document.getElementById('alertSound');
+        let previousIncidentCount = 0;
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            detectPoliceLocation();
+            setupRealtimeListener();
+            setInterval(updateNearestPoliceStation, 10000); // Update every 10 seconds
+        });
+
+        function initMap() {
+            map = L.map('responseMap').setView([currentLat, currentLng], 13);
+            
+            L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                maxZoom: 20,
+                subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
+            }).addTo(map);
+
+            // Add police station marker
+            addPoliceStationMarkers();
+            
+            L.control.scale({ imperial: false, metric: true }).addTo(map);
+        }
+
+        function addPoliceStationMarkers() {
+            policeStations.forEach(station => {
+                const icon = L.divIcon({
+                    html: `<div style="background: #2563EB; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 15px #2563EB;"></div>`,
+                    iconSize: [26, 26],
+                    iconAnchor: [13, 13]
+                });
+                
+                const marker = L.marker([station.lat, station.lon], { icon }).addTo(map);
+                marker.bindPopup(`
+                    <b>🚓 ${station.name}</b><br>
+                    Phone: ${station.phone}<br>
+                    Officers: ${station.officers}<br>
+                    Jurisdiction: ${station.jurisdiction}
+                `);
+            });
+        }
+
+        // ============================================
+        // DETECT POLICE LOCATION & AUTO-ASSIGN STATION
+        // ============================================
+        function detectPoliceLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        currentLat = position.coords.latitude;
+                        currentLng = position.coords.longitude;
+                        updateNearestPoliceStation();
+                    },
+                    (error) => {
+                        console.log("Using default location");
+                        updateNearestPoliceStation();
+                    }
+                );
+            }
+        }
+
+        function updateNearestPoliceStation() {
+            let nearest = null;
+            let minDist = Infinity;
+            
+            policeStations.forEach(station => {
+                const dist = getDistance(currentLat, currentLng, station.lat, station.lon);
+                if (dist < minDist) {
+                    minDist = dist;
+                    nearest = station;
+                }
+            });
+            
+            if (nearest) {
+                document.getElementById('policeStationName').innerHTML = 
+                    `${nearest.name} <span style="font-size:0.8rem; opacity:0.8;">(${minDist.toFixed(2)} km)</span>`;
+            }
+        }
+
+        // ============================================
+        // DISTANCE CALCULATION
+        // ============================================
+        function getDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        // ============================================
+        // REAL-TIME LISTENER
+        // ============================================
+        function setupRealtimeListener() {
+            incidentsRef.on('value', (snapshot) => {
+                const newIncidents = snapshot.val();
+                
+                // Check for new incidents
+                const newCount = newIncidents ? Object.keys(newIncidents).length : 0;
+                if (newCount > previousIncidentCount && previousIncidentCount !== 0) {
+                    showAlert(newCount - previousIncidentCount);
+                }
+                previousIncidentCount = newCount;
+                
+                updateDashboard(newIncidents);
+            });
+        }
+
+        function showAlert(count) {
+            const banner = document.getElementById('alertBanner');
+            document.getElementById('newIncidentCount').textContent = count;
+            document.getElementById('alertMessage').textContent = 
+                `${count} new incident${count > 1 ? 's' : ''} detected nearby.`;
+            banner.style.display = 'flex';
+            
+            // Play sound
+            audio.play().catch(e => console.log("Audio play failed"));
+            
+            // Flash banner
+            banner.classList.add('new-incident-flash');
+            setTimeout(() => banner.classList.remove('new-incident-flash'), 5000);
+            
+            // Auto hide after 10 seconds
+            setTimeout(() => {
+                banner.style.display = 'none';
+            }, 10000);
+        }
+
+        // ============================================
+        // UPDATE DASHBOARD
+        // ============================================
+        function updateDashboard(incidentsData) {
+            incidents = incidentsData || {};
+            
+            // Clear old markers
+            Object.values(markers).forEach(m => map.removeLayer(m));
+            markers = {};
+            
+            let counts = { New: 0, OnTheWay: 0, Reached: 0, Closed: 0 };
+            let totalResponseTime = 0;
+            let responseCount = 0;
+            
+            const incidentList = [];
+            
+            if (incidentsData) {
+                Object.keys(incidentsData).forEach(key => {
+                    const inc = incidentsData[key];
+                    inc.id = key;
+                    
+                    // Calculate distance from police station
+                    if (inc.latitude && inc.longitude) {
+                        inc.distance = getDistance(currentLat, currentLng, inc.latitude, inc.longitude).toFixed(2);
+                    }
+                    
+                    // Count by status
+                    if (inc.status === 'New') counts.New++;
+                    else if (inc.status === 'On The Way') counts.OnTheWay++;
+                    else if (inc.status === 'Reached') counts.Reached++;
+                    else if (inc.status === 'Closed') counts.Closed++;
+                    
+                    // Calculate response time
+                    if (inc.onthewayTime && inc.reachedTime) {
+                        const response = (new Date(inc.reachedTime) - new Date(inc.onthewayTime)) / 60000; // minutes
+                        inc.responseTime = response.toFixed(1);
+                        totalResponseTime += response;
+                        responseCount++;
+                    }
+                    
+                    incidentList.push(inc);
+                    addIncidentMarker(inc);
+                });
+            }
+            
+            // Update counters
+            document.getElementById('newCount').textContent = counts.New;
+            document.getElementById('onthewayCount').textContent = counts.OnTheWay;
+            document.getElementById('reachedCount').textContent = counts.Reached;
+            document.getElementById('closedCount').textContent = counts.Closed;
+            
+            // Average response time
+            const avgResponse = responseCount > 0 ? (totalResponseTime / responseCount).toFixed(1) : 0;
+            document.getElementById('avgResponse').textContent = avgResponse + ' min';
+            
+            populateTable(incidentList);
+        }
+
+        // ============================================
+        // ADD INCIDENT MARKER
+        // ============================================
+        function addIncidentMarker(incident) {
+            let color;
+            switch(incident.severity) {
+                case 'High': color = '#DC2626'; break;
+                case 'Medium': color = '#D97706'; break;
+                case 'Low': color = '#059669'; break;
+                default: color = '#6B7280';
+            }
+            
+            // Different icon based on status
+            let icon;
+            if (incident.status === 'New') {
+                icon = L.divIcon({
+                    html: `<div style="background: ${color}; width: 24px; height: 24px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 20px ${color}; animation: pulse 1s infinite;"></div>`,
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 15]
+                });
+            } else {
+                icon = L.divIcon({
+                    html: `<div style="background: ${color}; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white;"></div>`,
+                    iconSize: [26, 26],
+                    iconAnchor: [13, 13]
+                });
+            }
+            
+            const marker = L.marker([incident.latitude, incident.longitude], { icon }).addTo(map);
+            
+            marker.bindPopup(`
+                <b>🚨 Incident #${incident.id.slice(-4)}</b><br>
+                Severity: ${incident.severity}<br>
+                Status: ${incident.status}<br>
+                Hospital: ${incident.assignedHospital?.name || 'Not assigned'}<br>
+                Distance: ${incident.distance || '?'} km
+            `);
+            
+            marker.on('click', () => showIncidentDetails(incident));
+            
+            markers[incident.id] = marker;
+            
+            // Draw route if On The Way
+            if (incident.status === 'On The Way') {
+                drawRoute(incident);
+            }
+        }
+
+        // ============================================
+        // DRAW ROUTE TO INCIDENT
+        // ============================================
+        function drawRoute(incident) {
+            if (polylines[incident.id]) {
+                map.removeLayer(polylines[incident.id]);
+            }
+            
+            const latlngs = [
+                [currentLat, currentLng],
+                [incident.latitude, incident.longitude]
+            ];
+            
+            const polyline = L.polyline(latlngs, {
+                color: '#2563EB',
+                weight: 4,
+                opacity: 0.8,
+                dashArray: '8,8'
+            }).addTo(map);
+            
+            polylines[incident.id] = polyline;
+        }
+
+        // ============================================
+        // POPULATE TABLE
+        // ============================================
+        function populateTable(incidentList) {
+            const tbody = document.getElementById('incidentsTableBody');
+            
+            if (incidentList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 40px;">No incidents assigned</td></tr>';
+                return;
+            }
+            
+            // Sort by date descending
+            incidentList.sort((a, b) => {
+                const dateA = a.date?.split('-').reverse().join('-') || '0';
+                const dateB = b.date?.split('-').reverse().join('-') || '0';
+                return new Date(dateB) - new Date(dateA);
+            });
+            
+            let html = '';
+            incidentList.forEach(inc => {
+                const statusClass = `status-${inc.status?.toLowerCase().replace(' ', '')}`;
+                const severityClass = `severity-${inc.severity?.toLowerCase()}`;
+                
+                html += `
+                    <tr onclick="showIncidentDetails(${JSON.stringify(inc).replace(/"/g, '&quot;')})">
+                        <td>${inc.date || 'N/A'}</td>
+                        <td>${inc.time || 'N/A'}</td>
+                        <td>${inc.latitude?.toFixed(4) || '?'}, ${inc.longitude?.toFixed(4) || '?'}</td>
+                        <td><span class="severity-badge ${severityClass}">${inc.severity || 'Unknown'}</span></td>
+                        <td>${inc.assignedHospital?.name || 'Not assigned'}</td>
+                        <td>${inc.distance || '?'} km</td>
+                        <td><span class="status-badge ${statusClass}">${inc.status || 'New'}</span></td>
+                        <td>${inc.responseTime || '—'} min</td>
+                        <td onclick="event.stopPropagation()">
+                            <button class="action-btn nav-btn" onclick="navigateToIncident('${inc.latitude}', '${inc.longitude}')">
+                                <i class="fas fa-location-arrow"></i> Navigate
+                            </button>
+                            <button class="action-btn status-btn" onclick="updateStatus('${inc.id}', '${inc.status}')">
+                                <i class="fas fa-sync-alt"></i> Update
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+
+        // ============================================
+        // SHOW INCIDENT DETAILS
+        // ============================================
+        function showIncidentDetails(incident) {
+            selectedIncident = incident;
+            
+            const panel = document.getElementById('detailsPanel');
+            panel.classList.add('active');
+            
+            // Calculate time since alert
+            let timeSinceAlert = '—';
+            if (incident.timestamp) {
+                const now = new Date().getTime();
+                const alertTime = new Date(incident.timestamp).getTime();
+                const minutes = Math.floor((now - alertTime) / 60000);
+                timeSinceAlert = minutes + ' min ago';
+            }
+            
+            const statusClass = `status-${incident.status?.toLowerCase().replace(' ', '')}`;
+            
+            document.getElementById('detailContent').innerHTML = `
+                <div class="panel-grid">
+                    <div class="info-item">
+                        <div class="info-label">🚨 Incident ID</div>
+                        <div class="info-value">#${incident.id?.slice(-6) || 'N/A'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">📍 Location</div>
+                        <div class="info-value">${incident.latitude?.toFixed(4) || '?'}, ${incident.longitude?.toFixed(4) || '?'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">⚠️ Severity</div>
+                        <div class="info-value"><span class="severity-badge severity-${incident.severity?.toLowerCase()}">${incident.severity || 'Unknown'}</span></div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">🏥 Assigned Hospital</div>
+                        <div class="info-value">${incident.assignedHospital?.name || 'Not assigned'}</div>
+                        <div style="font-size:0.85rem; color: #64748B;">📞 ${incident.assignedHospital?.phone || '—'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">🚓 Distance from Station</div>
+                        <div class="info-value">${incident.distance || '?'} km</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">⏱️ Time Since Alert</div>
+                        <div class="info-value timer">${timeSinceAlert}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">📊 Current Status</div>
+                        <div class="info-value"><span class="status-badge ${statusClass}">${incident.status || 'New'}</span></div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button class="action-btn nav-btn" style="flex: 1;" onclick="navigateToIncident('${incident.latitude}', '${incident.longitude}')">
+                        <i class="fas fa-location-arrow"></i> Start Navigation
+                    </button>
+                    <button class="action-btn view-btn" style="flex: 1;" onclick="contactHospital('${incident.assignedHospital?.phone}')">
+                        <i class="fas fa-phone"></i> Contact Hospital
+                    </button>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                    ${incident.status === 'New' ? 
+                        `<button class="action-btn status-btn" style="flex:1; background:#D97706; color:white;" onclick="updateStatus('${incident.id}', 'On The Way')">
+                            <i class="fas fa-road"></i> On The Way
+                        </button>` : ''}
+                    ${incident.status === 'On The Way' ? 
+                        `<button class="action-btn status-btn" style="flex:1; background:#2563EB; color:white;" onclick="updateStatus('${incident.id}', 'Reached')">
+                            <i class="fas fa-map-pin"></i> Reached Location
+                        </button>` : ''}
+                    ${incident.status === 'Reached' ? 
+                        `<button class="action-btn status-btn" style="flex:1; background:#059669; color:white;" onclick="updateStatus('${incident.id}', 'Closed')">
+                            <i class="fas fa-check-circle"></i> Close Case
+                        </button>` : ''}
+                </div>
+            `;
+            
+            // Highlight on map
+            if (markers[incident.id]) {
+                map.setView([incident.latitude, incident.longitude], 15);
+                markers[incident.id].openPopup();
+            }
+        }
+
+        // ============================================
+        // UPDATE INCIDENT STATUS
+        // ============================================
+        function updateStatus(incidentId, currentStatus) {
+            let newStatus;
+            let timestampField = {};
+            
+            if (currentStatus === 'New') {
+                newStatus = 'On The Way';
+                timestampField.onthewayTime = new Date().toISOString();
+            } else if (currentStatus === 'On The Way') {
+                newStatus = 'Reached';
+                timestampField.reachedTime = new Date().toISOString();
+            } else if (currentStatus === 'Reached') {
+                newStatus = 'Closed';
+                timestampField.closedTime = new Date().toISOString();
+            } else {
+                return;
+            }
+            
+            incidentsRef.child(incidentId).update({
+                status: newStatus,
+                ...timestampField
+            }).then(() => {
+                // Hide alert banner when first officer responds
+                if (newStatus === 'On The Way') {
+                    document.getElementById('alertBanner').style.display = 'none';
+                }
+            });
+        }
+
+        // ============================================
+        // NAVIGATION FUNCTION
+        // ============================================
+        function navigateToIncident(lat, lng) {
+            if (lat && lng) {
+                window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank');
+            }
+        }
+
+        function contactHospital(phone) {
+            if (phone) {
+                window.open(`tel:${phone}`);
+            } else {
+                alert('Hospital phone not available');
+            }
+        }
+
+        // ============================================
+        // FILTER FUNCTIONS
+        // ============================================
+        function filterIncidents(status) {
+            // Update active button
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Filter table rows
+            const rows = document.querySelectorAll('#incidentsTableBody tr');
+            rows.forEach(row => {
+                if (status === 'all') {
+                    row.style.display = '';
+                } else {
+                    const rowStatus = row.querySelector('.status-badge')?.textContent || '';
+                    row.style.display = rowStatus === status ? '' : 'none';
+                }
+            });
+        }
+
+        function searchIncidents() {
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#incidentsTableBody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchText) ? '' : 'none';
+            });
+        }
+
+        // ============================================
+        // MAP FUNCTIONS
+        // ============================================
+        function centerOnMyLocation() {
+            map.setView([currentLat, currentLng], 14);
+        }
+
+        function refreshMap() {
+            map.setView([currentLat, currentLng], map.getZoom());
+        }
+
+        function showNewIncidents() {
+            filterIncidents('New');
+            document.getElementById('alertBanner').style.display = 'none';
+        }
+
+        // ============================================
+        // EXPORT REPORT
+        // ============================================
+        function exportReport() {
+            let csv = "Date,Time,Location,Severity,Hospital,Distance,Status,Response Time\n";
+            
+            Object.values(incidents).forEach(inc => {
+                csv += `${inc.date || 'N/A'},${inc.time || 'N/A'},"${inc.latitude?.toFixed(4)},${inc.longitude?.toFixed(4)}",${inc.severity || 'N/A'},"${inc.assignedHospital?.name || 'N/A'}",${inc.distance || '?'} km,${inc.status || 'N/A'},${inc.responseTime || '—'} min\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `police_report_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+        }
+
+        function logout() {
+            if (confirm('Sign out from Police Command Center?')) {
+                alert('Signed out successfully');
+            }
+        }
+    </script>
+</body>
+</html>

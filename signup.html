@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Account - Accident Alert System</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="login.css">
+</head>
+
+<body>
+<!-- Header with Logo and Navigation -->
+<header>
+    <div class="nav-container">
+        <div class="logo">
+            <i class="fas fa-car-crash"></i>
+            <span>AccidentAlert</span>
+        </div>
+        <div class="nav-links">
+            <a href="index.html" class="nav-link">
+                <i class="fas fa-home"></i> Home
+            </a>
+            <a href="index.html#about" class="nav-link">
+                <i class="fas fa-info-circle"></i> About
+            </a>
+            <a href="index.html#features" class="nav-link">
+                <i class="fas fa-star"></i> Features
+            </a>
+        </div>
+        <a href="login.html" class="login-btn">
+            <i class="fas fa-sign-in-alt"></i> Sign In
+        </a>
+    </div>
+</header>
+
+<!-- Main Signup Container -->
+<div class="main-container">
+    <!-- Background Icons -->
+    <div class="background-icons">
+        <div class="icon icon-vehicle"><i class="fas fa-car"></i></div>
+        <div class="icon icon-cloud"><i class="fas fa-cloud"></i></div>
+        <div class="icon icon-map"><i class="fas fa-map-marked-alt"></i></div>
+        <div class="icon icon-traffic"><i class="fas fa-traffic-light"></i></div>
+        <div class="icon icon-mobile"><i class="fas fa-mobile-alt"></i></div>
+    </div>
+
+    <!-- Signup Container -->
+    <div class="signup-container">
+        <!-- Left Panel - Roles Section -->
+        <div class="signup-left">
+            <div class="roles-section">
+                <div class="section-header">
+                    <div class="logo-large">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <h1>Join Our Emergency Network</h1>
+                    <div class="divider"></div>
+                    <h2>Create Authorized Account</h2>
+                    <p class="section-subtitle">Register as an authorized user to access the Smart Accident Detection & Emergency Alert System</p>
+                </div>
+
+                <div class="available-roles">
+                    <h3><i class="fas fa-user-tag"></i> Available Roles</h3>
+                    <div class="roles-list">
+                        <div class="role-item">
+                            <div class="role-icon">
+                                <i class="fas fa-user-shield"></i>
+                            </div>
+                            <div class="role-info">
+                                <h4>Administrator</h4>
+                                <p>Full system control and management</p>
+                            </div>
+                        </div>
+                        
+                        <div class="role-item">
+    <div class="role-icon">
+        <i class="fas fa-shield-halved"></i>
+    </div>
+    <div class="role-info">
+        <h4>Police Department</h4>
+        <p>Traffic control and emergency response</p>
+    </div>
+</div>                        
+                        <div class="role-item">
+                            <div class="role-icon">
+                                <i class="fas fa-ambulance"></i>
+                            </div>
+                            <div class="role-info">
+                                <h4>Hospital/EMS</h4>
+                                <p>Medical emergency coordination</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="registration-info">
+                    <div class="info-box">
+                        <i class="fas fa-shield-check"></i>
+                        <div>
+                            <h4>Secure Registration</h4>
+                            <p>All accounts are encrypted and protected</p>
+                        </div>
+                    </div>
+                    <div class="info-box">
+                        <i class="fas fa-user-check"></i>
+                        <div>
+                            <h4>Admin Verification</h4>
+                            <p>Accounts require approval for activation</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel - Registration Form -->
+        <div class="signup-right">
+            <div class="registration-form">
+                <div class="form-header">
+                    <h2><i class="fas fa-user-plus"></i> Create Account</h2>
+                    <p class="form-subtitle">Register authorized emergency user</p>
+                </div>
+
+                <form id="signupForm">
+                    <!-- Username -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="newUsername">
+                                <i class="fas fa-user"></i> Username
+                            </label>
+                            <div class="input-wrapper">
+                                <input id="newUsername" class="input-field" type="text" 
+                                       placeholder="Enter unique username" autocomplete="username">
+                            </div>
+                            <p class="field-hint">Choose a unique username for login</p>
+                        </div>
+                    </div>
+
+                    <!-- Password -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="newPassword">
+                                <i class="fas fa-lock"></i> Password
+                            </label>
+                            <div class="input-wrapper">
+                                <input id="newPassword" class="input-field" type="password" 
+                                       placeholder="Create strong password" autocomplete="new-password">
+                                <button type="button" class="password-toggle" id="togglePassword">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <p class="field-hint">Minimum 6 characters with letters and numbers</p>
+                        </div>
+                    </div>
+
+                    <!-- Email -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="emailInput">
+                                <i class="fas fa-envelope"></i> Email
+                            </label>
+                            <div class="input-wrapper">
+                                <input id="emailInput" class="input-field" type="email" 
+                                       placeholder="Enter official email" autocomplete="email">
+                            </div>
+                            <p class="field-hint">Use your official organization email</p>
+                        </div>
+                    </div>
+
+                    <!-- Phone Number -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="phoneInput">
+                                <i class="fas fa-phone"></i> Phone Number
+                            </label>
+                            <div class="input-wrapper">
+                                <input id="phoneInput" class="input-field" type="tel" 
+                                       placeholder="Enter contact number" autocomplete="tel">
+                            </div>
+                            <p class="field-hint">Used for emergency notifications</p>
+                        </div>
+                    </div>
+
+                    <!-- Role Selection -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="roleSelect">
+                                <i class="fas fa-user-tag"></i> Select Role
+                            </label>
+                            <div class="input-wrapper">
+                                <select id="roleSelect" class="input-field select-field">
+                                    <option value="">Select your role</option>
+                                    <option value="admin">Administrator</option>
+                                    <option value="police">Police Department</option>
+                                    <option value="hospital">Hospital/EMS</option>
+                                </select>
+                                <i class="fas fa-chevron-down select-arrow"></i>
+                            </div>
+                            <p class="field-hint">Choose from available roles above</p>
+                        </div>
+                    </div>
+
+                    <!-- Terms Agreement -->
+                    <div class="form-row">
+                        <div class="terms-agreement">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="termsCheckbox" required>
+                                <span class="checkmark"></span>
+                                <span>I agree to the <a href="#" class="terms-link">Terms of Service</a> and 
+                                      <a href="#" class="terms-link">Privacy Policy</a></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Register Button -->
+                    <div class="form-row">
+                        <button type="button" class="signup-button" onclick="register()">
+                            <span>Register Account</span>
+                            <i class="fas fa-user-plus"></i>
+                        </button>
+                    </div>
+
+                    <!-- Login Link -->
+                    <div class="form-row">
+                        <div class="login-link">
+                            Already have an account?
+                            <a href="login.html">Sign In</a>
+                        </div>
+                    </div>
+
+                    <!-- Messages -->
+                    <div id="error" class="error-message"></div>
+                    <div id="success" class="success-message"></div>
+                </form>
+
+                <!-- Verification Note -->
+                <div class="verification-note">
+                    <i class="fas fa-info-circle"></i>
+                    <span>All accounts require admin verification before activation</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="signup.js"></script>
+</body>
+</html>
